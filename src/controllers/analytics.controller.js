@@ -1,4 +1,4 @@
-const analyticsService = require('../services/analytics.service');
+const analyticsService = require("../services/analytics.service");
 
 // ── Websites ─────────────────────────────────────────────────────────────────
 
@@ -21,7 +21,11 @@ async function getStats(req, res) {
   const { websiteId } = req.params;
   const { days = 30, ...filters } = req.query;
 
-  const data = await analyticsService.getStats(websiteId, Number(days), filters);
+  const data = await analyticsService.getStats(
+    websiteId,
+    Number(days),
+    filters,
+  );
   res.json({ success: true, data });
 }
 
@@ -33,9 +37,22 @@ async function getStats(req, res) {
  */
 async function getPageviews(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, unit = 'day', timezone = 'Asia/Kolkata' } = req.query;
 
-  const data = await analyticsService.getPageviews(websiteId, Number(days), unit, timezone);
+  const {
+    days = 30,
+    unit = "day",
+    timezone = "Asia/Kolkata",
+    hostname,
+  } = req.query;
+  console.log("hotsname", hostname);
+  const data = await analyticsService.getPageviews(
+    websiteId,
+    Number(days),
+    unit,
+    timezone,
+    hostname,
+  );
+
   res.json({ success: true, data });
 }
 
@@ -47,9 +64,14 @@ async function getPageviews(req, res) {
  */
 async function getMetrics(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, type = 'browser', ...filters } = req.query;
+  const { days = 30, type = "browser", ...filters } = req.query;
 
-  const data = await analyticsService.getMetrics(websiteId, type, Number(days), filters);
+  const data = await analyticsService.getMetrics(
+    websiteId,
+    type,
+    Number(days),
+    filters,
+  );
   res.json({ success: true, data });
 }
 
@@ -60,9 +82,13 @@ async function getMetrics(req, res) {
  */
 async function getMetricsExpanded(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, type = 'browser' } = req.query;
+  const { days = 30, type = "browser" } = req.query;
 
-  const data = await analyticsService.getMetricsExpanded(websiteId, type, Number(days));
+  const data = await analyticsService.getMetricsExpanded(
+    websiteId,
+    type,
+    Number(days),
+  );
   res.json({ success: true, data });
 }
 
@@ -93,7 +119,7 @@ async function getSessions(req, res) {
     websiteId,
     Number(days),
     Number(page),
-    Number(pageSize)
+    Number(pageSize),
   );
   res.json({ success: true, data });
 }
@@ -106,9 +132,13 @@ async function getSessions(req, res) {
  */
 async function getEventSeries(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, unit = 'day' } = req.query;
+  const { days = 30, unit = "day" } = req.query;
 
-  const data = await analyticsService.getEventSeries(websiteId, Number(days), unit);
+  const data = await analyticsService.getEventSeries(
+    websiteId,
+    Number(days),
+    unit,
+  );
   res.json({ success: true, data });
 }
 
