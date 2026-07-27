@@ -1,6 +1,7 @@
 const express = require("express");
 const { verifyToken } = require("../middlewares/auth.middleware");
 const {
+  getUserActivity,
   getWebsites,
   getStats,
   getPageviews,
@@ -23,5 +24,10 @@ router.get("/metrics/:websiteId/expanded", getMetricsExpanded);
 router.get("/active/:websiteId", getActiveVisitors);
 router.get("/sessions/:websiteId", getSessions);
 router.get("/events/:websiteId", getEventSeries);
+
+// ── User Activity ─────────────────────────────────────────────────────────────
+// GET /api/analytics/user-activity/:websiteId/:userId
+// Query params: days (default 90), userPropKey (default 'user')
+router.get("/user-activity/:websiteId/:userId", getUserActivity);
 
 module.exports = router;

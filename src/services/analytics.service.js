@@ -144,6 +144,117 @@ async function getEventSeries(websiteId, days = 30, unit = "day") {
   });
 }
 
+/**
+ * Get all activities for a specific user using Umami's `distinctId` filter.
+ *
+ * PREREQUISITE (frontend):
+ *   At login → await identifyUser(userId)  then  trackEvent(...)
+ *   This ensures distinctId is attached to all events in that session.
+ *
+ * DATE RANGE PRIORITY:
+ *   1. If customStartAt + customEndAt are provided → use them directly (exact range).
+ *   2. Otherwise → calculate from `days` (last N days from now).
+ *   This means you can fetch only "last 2 days" or "1 July–5 July" without
+ *   pulling months of historical data.
+ *
+ * @param {string} websiteId
+ * @param {string} userId        - The distinctId set via umami.identify() at login
+ * @param {number} days          - Look-back window in days (default 90) — used only if no custom dates
+ * @param {number} page          - Page number (default 1)
+ * @param {number} pageSize      - Results per page (default 20)
+ * @param {string} userPropKey   - Custom property key holding userId (default 'user')
+ * @param {string[]|null} eventNames - Specific event names to search (auto-discovers if null)
+ * @param {string|null} customStartAt - Epoch ms string for range start (overrides days)
+ * @param {string|null} customEndAt   - Epoch ms string for range end (overrides days)
+ */
+async function getUserActivity(
+  websiteId,
+  userId,
+  days          = 90,
+  page          = 1,
+  pageSize      = 20,
+  userPropKey   = "user",
+  eventNames    = null,
+  customStartAt = null,
+  customEndAt   = null,
+) {
+  // ── Date Range Resolution ─────────────────────────────────────────────────
+  // Custom dates take priority → avoids fetching months of unwanted history.
+  const { startAt, endAt } = (customStartAt && customEndAt)
+    ? { startAt: String(customStartAt), endAt: String(customEndAt) }
+    : getDateRange(days);
+
+  // ── Step 1: Resolve which event names to search ───────────────────────────────
+  let resolvedEventNames = eventNames;
+
+  if (!resolvedEventNames || resolvedEventNames.length === 0) {
+    // Auto-discover via metrics?type=event → [{ x: "Logout", y: 45 }, ...]
+    const metricsData = await umamiGet(
+      `/api/websites/${websiteId}/metrics`,
+      { startAt, endAt, type: "event" },
+    ).catch(() => []);
+
+    const rows = Array.isArray(metricsData) ? metricsData : metricsData?.data ?? [];
+    resolvedEventNames = rows.map((row) => row.x).filter(Boolean);
+
+    if (resolvedEventNames.length === 0) {
+      return { userId, page, pageSize, totalCount: 0, lookbackDays: days, activities: [] };
+    }
+  }
+
+  // ── Step 2: Fetch each event type in parallel (100 records each) ──────────────
+  const results = await Promise.all(
+    resolvedEventNames.map((eventName) =>
+      umamiGet(`/api/websites/${websiteId}/event-data-pivot`, {
+        startAt, endAt, eventName, pageSize: 100,
+      }).catch(() => ({ data: [] })),
+    ),
+  );
+
+  // ── Step 3: Combine + filter by userId custom property ────────────────────────
+  let allRecords = [];
+  results.forEach((r) => { allRecords = allRecords.concat(r?.data ?? []); });
+
+  const matched = allRecords.filter((record) => {
+    const keys = record.propertyKeys   ?? [];
+    const vals = record.propertyValues ?? [];
+    const idx  = keys.indexOf(userPropKey);
+    return idx !== -1 && vals[idx] === userId;
+  });
+
+  matched.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  // ── Step 4: Paginate + shape ──────────────────────────────────────────────────
+  const start     = (page - 1) * pageSize;
+  const paginated = matched.slice(start, start + pageSize);
+
+  const activities = paginated.map((record) => {
+    const keys = record.propertyKeys   ?? [];
+    const vals = record.propertyValues ?? [];
+    const properties = {};
+    keys.forEach((k, i) => { properties[k] = vals[i]; });
+
+    return {
+      eventId:   record.eventId,
+      sessionId: record.sessionId,
+      eventName: record.eventName,
+      createdAt: record.createdAt,
+      properties,
+    };
+  });
+
+  return {
+    userId,
+    page,
+    pageSize,
+    totalCount:    matched.length,
+    lookbackDays:  days,
+    searchedEvents: resolvedEventNames,
+    activities,
+  };
+}
+
+
 module.exports = {
   getWebsites,
   getStats,
@@ -153,4 +264,5 @@ module.exports = {
   getSessions,
   getMetricsExpanded,
   getEventSeries,
+  getUserActivity,
 };
