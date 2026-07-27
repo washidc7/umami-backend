@@ -25,7 +25,7 @@ async function getWebsites() {
  * Get summary stats for a website.
  * @param {string} websiteId
  * @param {number} days
- * @param {object} filters  - Optional: { country, browser, os, device, path, referrer }
+ * @param {object} filters  - Optional: { country, browser, os, device, path, referrer, hostname }
  */
 async function getStats(websiteId, days = 30, filters = {}) {
   const { startAt, endAt } = getDateRange(days);
@@ -72,7 +72,7 @@ async function getPageviews(
  * @param {string} websiteId
  * @param {string} type     - 'browser'|'os'|'device'|'country'|'city'|'language'|'referrer'|'path'|'screen'|'event'
  * @param {number} days
- * @param {object} filters
+ * @param {object} filters  - Optional: { hostname, country, browser, os, device, path, referrer }
  */
 async function getMetrics(
   websiteId,
@@ -103,15 +103,15 @@ async function getActiveVisitors(websiteId) {
  * @param {number} days
  * @param {number} page
  * @param {number} pageSize
+ * @param {string} hostname - Optional: filter by subdomain e.g. 'a1.mywebsite.com'
  */
-async function getSessions(websiteId, days = 30, page = 1, pageSize = 20) {
+async function getSessions(websiteId, days = 30, page = 1, pageSize = 20, hostname) {
   const { startAt, endAt } = getDateRange(days);
-  return umamiGet(`/api/websites/${websiteId}/sessions`, {
-    startAt,
-    endAt,
-    page,
-    pageSize,
-  });
+
+  const params = { startAt, endAt, page, pageSize };
+  if (hostname) params.hostname = hostname;
+
+  return umamiGet(`/api/websites/${websiteId}/sessions`, params);
 }
 
 /**
@@ -119,14 +119,15 @@ async function getSessions(websiteId, days = 30, page = 1, pageSize = 20) {
  * @param {string} websiteId
  * @param {string} type
  * @param {number} days
+ * @param {string} hostname - Optional: filter by subdomain e.g. 'a1.mywebsite.com'
  */
-async function getMetricsExpanded(websiteId, type = "browser", days = 30) {
+async function getMetricsExpanded(websiteId, type = "browser", days = 30, hostname) {
   const { startAt, endAt } = getDateRange(days);
-  return umamiGet(`/api/websites/${websiteId}/metrics/expanded`, {
-    startAt,
-    endAt,
-    type,
-  });
+
+  const params = { startAt, endAt, type };
+  if (hostname) params.hostname = hostname;
+
+  return umamiGet(`/api/websites/${websiteId}/metrics/expanded`, params);
 }
 
 /**
@@ -134,14 +135,15 @@ async function getMetricsExpanded(websiteId, type = "browser", days = 30) {
  * @param {string} websiteId
  * @param {number} days
  * @param {string} unit
+ * @param {string} hostname - Optional: filter by subdomain e.g. 'a1.mywebsite.com'
  */
-async function getEventSeries(websiteId, days = 30, unit = "day") {
+async function getEventSeries(websiteId, days = 30, unit = "day", hostname) {
   const { startAt, endAt } = getDateRange(days);
-  return umamiGet(`/api/websites/${websiteId}/events/series`, {
-    startAt,
-    endAt,
-    unit,
-  });
+
+  const params = { startAt, endAt, unit };
+  if (hostname) params.hostname = hostname;
+
+  return umamiGet(`/api/websites/${websiteId}/events/series`, params);
 }
 
 /**

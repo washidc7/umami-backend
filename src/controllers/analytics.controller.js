@@ -128,11 +128,17 @@ async function getWebsites(req, res) {
 
 /**
  * GET /api/analytics/stats/:websiteId
- * Query params: days (default 30), country, browser, os, device, path, referrer
+ * Query params: days (default 30), hostname (optional), country, browser, os, device, path, referrer
+ *
+ * hostname examples:
+ *   ?hostname=a1.mywebsite.com        → sirf a1 ka stats
+ *   ?hostname=mywebsite.com           → pura domain
+ *   (no hostname)                     → saare hostnames ka combined
  */
 async function getStats(req, res) {
   const { websiteId } = req.params;
   const { days = 30, ...filters } = req.query;
+  // hostname is already inside filters via spread — Umami handles it natively
 
   const data = await analyticsService.getStats(
     websiteId,
@@ -146,7 +152,11 @@ async function getStats(req, res) {
 
 /**
  * GET /api/analytics/pageviews/:websiteId
- * Query params: days (default 30), unit (default 'day'), timezone (default 'Asia/Kolkata')
+ * Query params: days (default 30), unit (default 'day'), timezone (default 'Asia/Kolkata'), hostname (optional)
+ *
+ * hostname examples:
+ *   ?hostname=a1.mywebsite.com        → sirf a1 ka pageviews
+ *   (no hostname)                     → saare subdomains ka combined
  */
 async function getPageviews(req, res) {
   const { websiteId } = req.params;
@@ -157,7 +167,7 @@ async function getPageviews(req, res) {
     timezone = "Asia/Kolkata",
     hostname,
   } = req.query;
-  console.log("hotsname", hostname);
+
   const data = await analyticsService.getPageviews(
     websiteId,
     Number(days),
@@ -173,11 +183,17 @@ async function getPageviews(req, res) {
 
 /**
  * GET /api/analytics/metrics/:websiteId
- * Query params: type (default 'browser'), days (default 30), + any filter params
+ * Query params: type (default 'browser'), days (default 30), hostname (optional), + any filter params
+ *
+ * hostname examples:
+ *   ?hostname=a1.mywebsite.com&type=browser  → a1 ke browser breakdown
+ *   ?hostname=a1.mywebsite.com&type=country  → a1 ke country breakdown
+ *   (no hostname)                             → saare subdomains ka combined
  */
 async function getMetrics(req, res) {
   const { websiteId } = req.params;
   const { days = 30, type = "browser", ...filters } = req.query;
+  // hostname is inside filters via spread — Umami handles it natively
 
   const data = await analyticsService.getMetrics(
     websiteId,
@@ -191,16 +207,21 @@ async function getMetrics(req, res) {
 /**
  * GET /api/analytics/metrics/:websiteId/expanded
  * Returns detailed metrics with bounce rate and time on page.
- * Query params: type (default 'browser'), days (default 30)
+ * Query params: type (default 'browser'), days (default 30), hostname (optional)
+ *
+ * hostname examples:
+ *   ?hostname=a1.mywebsite.com  → a1 ka expanded metrics
+ *   (no hostname)               → saare subdomains ka combined
  */
 async function getMetricsExpanded(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, type = "browser" } = req.query;
+  const { days = 30, type = "browser", hostname } = req.query;
 
   const data = await analyticsService.getMetricsExpanded(
     websiteId,
     type,
     Number(days),
+    hostname,
   );
   res.json({ success: true, data });
 }
@@ -222,17 +243,22 @@ async function getActiveVisitors(req, res) {
 
 /**
  * GET /api/analytics/sessions/:websiteId
- * Query params: days (default 30), page (default 1), pageSize (default 20)
+ * Query params: days (default 30), page (default 1), pageSize (default 20), hostname (optional)
+ *
+ * hostname examples:
+ *   ?hostname=a1.mywebsite.com  → sirf a1 ke sessions
+ *   (no hostname)               → saare subdomains ke sessions
  */
 async function getSessions(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, page = 1, pageSize = 20 } = req.query;
+  const { days = 30, page = 1, pageSize = 20, hostname } = req.query;
 
   const data = await analyticsService.getSessions(
     websiteId,
     Number(days),
     Number(page),
     Number(pageSize),
+    hostname,
   );
   res.json({ success: true, data });
 }
@@ -241,16 +267,21 @@ async function getSessions(req, res) {
 
 /**
  * GET /api/analytics/events/:websiteId
- * Query params: days (default 30), unit (default 'day')
+ * Query params: days (default 30), unit (default 'day'), hostname (optional)
+ *
+ * hostname examples:
+ *   ?hostname=a1.mywebsite.com  → sirf a1 ke events timeline
+ *   (no hostname)               → saare subdomains ke events
  */
 async function getEventSeries(req, res) {
   const { websiteId } = req.params;
-  const { days = 30, unit = "day" } = req.query;
+  const { days = 30, unit = "day", hostname } = req.query;
 
   const data = await analyticsService.getEventSeries(
     websiteId,
     Number(days),
     unit,
+    hostname,
   );
   res.json({ success: true, data });
 }
